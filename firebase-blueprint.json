@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "GasStation": {
+      "title": "Gas Station",
+      "description": "A gas station with fuel availability and pricing information.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the gas station" },
+        "address": { "type": "string", "description": "Physical address" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "fuels": {
+          "type": "object",
+          "description": "Map of fuel types to their status",
+          "properties": {
+            "gasoline": {
+              "type": "object",
+              "properties": {
+                "price": { "type": "number" },
+                "available": { "type": "boolean" },
+                "pumps": { "type": "integer" }
+              }
+            },
+            "diesel": {
+              "type": "object",
+              "properties": {
+                "price": { "type": "number" },
+                "available": { "type": "boolean" },
+                "pumps": { "type": "integer" }
+              }
+            },
+            "gas": {
+              "type": "object",
+              "properties": {
+                "price": { "type": "number" },
+                "available": { "type": "boolean" },
+                "pumps": { "type": "integer" }
+              }
+            },
+            "kerosene": {
+              "type": "object",
+              "properties": {
+                "price": { "type": "number" },
+                "available": { "type": "boolean" },
+                "pumps": { "type": "integer" }
+              }
+            }
+          }
+        },
+        "updatedBy": { "type": "string", "description": "UID of the user who last updated" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "brand": { "type": "string", "description": "Brand of the gas station (e.g., Shell, Galp, Petromoc)" },
+        "logoUrl": { "type": "string", "description": "URL to the brand logo" },
+        "status": { "type": "string", "enum": ["pending", "active"] },
+        "transactionId": { "type": "string", "description": "Payment transaction ID" },
+        "services": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of services available at the station (e.g., Lubrificantes, Lavagem)"
+        }
+      },
+      "required": ["name", "location", "fuels"]
+    },
+    "NotificationPreference": {
+      "title": "Notification Preference",
+      "description": "User preference for price alerts on a specific station and fuel type.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user" },
+        "stationId": { "type": "string", "description": "ID of the gas station" },
+        "fuelType": { "type": "string", "enum": ["gasoline", "diesel", "gas", "kerosene"] },
+        "targetPrice": { "type": "number", "description": "Alert when price is below this value (optional)" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "stationId", "fuelType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/stations/{stationId}": {
+      "schema": "GasStation",
+      "description": "Collection of gas stations"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "NotificationPreference",
+      "description": "User notification preferences"
+    }
+  }
+}

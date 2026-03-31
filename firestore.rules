@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: stations
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1-100 chars)
+    //   - address: string (optional, 0-200 chars)
+    //   - location: map (required) { lat: number, lng: number }
+    //   - fuels: map (required) {
+    //       gasoline: { price: number, available: bool, pumps: int },
+    //       diesel: { price: number, available: bool, pumps: int },
+    //       gas: { price: number, available: bool, pumps: int },
+    //       kerosene: { price: number, available: bool, pumps: int }
+    //     }
+    //   - updatedBy: string (uid)
+    //   - updatedAt: timestamp
+    //
+    // Collection: users
+    // Document ID: uid
+    // Fields:
+    //   - role: string ('admin' | 'user')
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          request.auth.token.email == "marketingmozambique@gmail.com");
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Domain Validators
+    function isValidFuel(fuel) {
+      return fuel is map &&
+             fuel.price is number && fuel.price >= 0 &&
+             fuel.available is bool &&
+             fuel.pumps is int && fuel.pumps >= 0;
+    }
+
+    function isValidStation(data) {
+      return hasRequiredFields(['name', 'location', 'fuels']) &&
+             hasOnlyAllowedFields(['name', 'address', 'location', 'fuels', 'updatedBy', 'updatedAt', 'status', 'transactionId', 'brand', 'logoUrl', 'services']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+             data.location is map && data.location.lat is number && data.location.lng is number &&
+             data.fuels is map &&
+             (!('gasoline' in data.fuels) || isValidFuel(data.fuels.gasoline)) &&
+             (!('diesel' in data.fuels) || isValidFuel(data.fuels.diesel)) &&
+             (!('gas' in data.fuels) || isValidFuel(data.fuels.gas)) &&
+             (!('kerosene' in data.fuels) || isValidFuel(data.fuels.kerosene)) &&
+             (!('status' in data) || data.status in ['pending', 'active']) &&
+             (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 50)) &&
+             (!('brand' in data) || (data.brand is string && data.brand.size() <= 50)) &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+             (!('services' in data) || (data.services is list && data.services.size() <= 10));
+    }
+
+    match /stations/{stationId} {
+      allow read: if resource.data.status == 'active' || isAdmin() || (isAuthenticated() && resource.data.updatedBy == request.auth.uid);
+      allow create: if isAuthenticated() && isValidStation(request.resource.data) && 
+                      request.resource.data.updatedBy == request.auth.uid &&
+                      (request.resource.data.status == 'pending' || isAdmin());
+      allow update: if isAuthenticated() && isValidStation(request.resource.data) &&
+                      (
+                        (request.resource.data.updatedBy == request.auth.uid && request.resource.data.status == resource.data.status) ||
+                        isAdmin()
+                      );
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.role == 'user';
+      allow update: if isAdmin(); // Only admins can change roles
+      allow delete: if isAdmin();
+    }
+
+    function isValidNotification(data) {
+      return hasRequiredFields(['userId', 'stationId', 'fuelType', 'createdAt']) &&
+             hasOnlyAllowedFields(['userId', 'stationId', 'fuelType', 'targetPrice', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.fuelType in ['gasoline', 'diesel', 'gas', 'kerosene'] &&
+             (!('targetPrice' in data) || data.targetPrice == null || data.targetPrice is number);
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidNotification(request.resource.data);
+      allow update: if isAuthenticated() && isValidNotification(request.resource.data) && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /test/{docId} {
+      allow read: if true;
+    }
+  }
+}

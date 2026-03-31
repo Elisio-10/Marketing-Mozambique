@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-neon-orange: #ff6b00;
+  --color-neon-blue: #00d4ff;
+  --color-neon-purple: #bc13fe;
+  --color-neon-cyan: #00ffff;
+  --color-neon-magenta: #ff00ff;
+  --color-neon-lime: #39ff14;
+  --color-dark-bg: #050505;
+  --color-dark-card: #0f0f12;
+}
+
+@layer base {
+  body {
+    @apply bg-dark-bg text-gray-100;
+    background-image: 
+      radial-gradient(circle at 50% 50%, rgba(255, 107, 0, 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 10% 10%, rgba(0, 212, 255, 0.05) 0%, transparent 40%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .neon-border-orange {
+    box-shadow: 0 0 5px var(--color-neon-orange), 0 0 10px rgba(255, 107, 0, 0.3);
+  }
+  
+  .neon-text-orange {
+    text-shadow: 0 0 5px var(--color-neon-orange), 0 0 10px rgba(255, 107, 0, 0.5);
+  }
+
+  .neon-text-blue {
+    text-shadow: 0 0 5px var(--color-neon-blue), 0 0 10px rgba(0, 212, 255, 0.5);
+  }
+
+  .neon-glow-blue {
+    box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+  }
+
+  .neon-card {
+    @apply bg-dark-card border border-gray-800 transition-all duration-300;
+  }
+
+  .neon-card:hover {
+    @apply border-neon-orange/50;
+    box-shadow: 0 0 20px rgba(255, 107, 0, 0.1);
+  }
+
+  .neon-button-orange {
+    @apply bg-neon-orange text-white font-bold transition-all duration-300;
+    box-shadow: 0 0 10px rgba(255, 107, 0, 0.4);
+  }
+
+  .neon-button-orange:hover {
+    @apply opacity-90 scale-[1.02];
+    box-shadow: 0 0 20px rgba(255, 107, 0, 0.6);
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Fluxo de Combustível",
+  "description": "Aplicativo para monitorar disponibilidade, preços e localização de postos de combustível em tempo real no Google Maps.",
+  "requestFramePermissions": ["geolocation"]
+}
